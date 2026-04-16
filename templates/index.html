@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PhasorGrid AI Assistant</title>
+
+    <style>
+        :root {
+            --bg: #ece5dd;
+            --chat-bg: white;
+            --user-msg: #dcf8c6;
+            --bot-msg: #ffffff;
+            --header: #075E54;
+            --text: black;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0f172a;
+                --chat-bg: #1e293b;
+                --user-msg: #22c55e;
+                --bot-msg: #334155;
+                --header: #020617;
+                --text: #f1f5f9;
+            }
+        }
+
+        body { font-family: Arial; }
+
+        #chat-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #25D366;
+            color: white;
+            padding: 15px;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        #chat-container {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 350px;
+            display: none;
+            flex-direction: column;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            background: var(--chat-bg);
+            color: var(--text);
+        }
+
+        #chat-header {
+            background: var(--header);
+            color: white;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #lang-bar {
+            text-align: center;
+            padding: 5px;
+        }
+
+        #chatbox {
+            height: 350px;
+            overflow-y: auto;
+            padding: 10px;
+            background: var(--bg);
+        }
+
+        .msg {
+            max-width: 75%;
+            padding: 8px;
+            margin: 5px 0;
+            border-radius: 10px;
+            display: inline-block;
+            clear: both;
+        }
+
+        .user {
+            background: var(--user-msg);
+            float: right;
+        }
+
+        .bot {
+            background: var(--bot-msg);
+            float: left;
+        }
+
+        #input-area {
+            display: flex;
+        }
+
+        #userInput {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            color: var(--text);
+        }
+
+        button {
+            background: #25D366;
+            color: white;
+            border: none;
+            padding: 10px;
+        }
+
+        .typing {
+            display: flex;
+            gap: 4px;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            background: gray;
+            border-radius: 50%;
+            animation: blink 1.4s infinite;
+        }
+
+        .dot:nth-child(2) { animation-delay: 0.2s; }
+        .dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes blink {
+            0% {opacity: 0.2;}
+            20% {opacity: 1;}
+            100% {opacity: 0.2;}
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="chat-toggle" onclick="toggleChat()">💬</div>
+
+<div id="chat-container">
+    <div id="chat-header">
+        <div class="avatar">🤖</div>
+        PhasorGrid AI
+    </div>
+
+    <div id="lang-bar">
+        <button onclick="setLang('auto')">Auto</button>
+        <button onclick="setLang('en')">EN</button>
+        <button onclick="setLang('te')">తెలుగు</button>
+        <button onclick="setLang('hi')">हिंदी</button>
+    </div>
+
+    <div id="chatbox"></div>
+
+    <div id="input-area">
+        <input type="text" id="userInput" placeholder="Type a message...">
+        <button onclick="sendMessage()">Send</button>
+    </div>
+</div>
+
+<script>
+let history = [];
+let typingDiv = null;
+let selectedLang = "auto";
+
+function toggleChat() {
+    let chat = document.getElementById("chat-container");
+    chat.style.display = chat.style.display === "flex" ? "none" : "flex";
+}
+
+function setLang(lang) {
+    selectedLang = lang;
+}
+
+async function sendMessage() {
+    let input = document.getElementById("userInput");
+    let message = input.value.trim();
+
+    if (!message) return;
+
+    addMessage("user", message);
+    input.value = "";
+
+    history.push({role: "user", content: message});
+
+    showTyping();
+
+    let response = await fetch("/chat", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            message: message,
+            history: history,
+            lang: selectedLang
+        })
+    });
+
+    let data = await response.json();
+
+    removeTyping();
+    addMessage("bot", data.reply);
+
+    history.push({role: "assistant", content: data.reply});
+}
+
+function addMessage(sender, text) {
+    let chatbox = document.getElementById("chatbox");
+
+    let div = document.createElement("div");
+    div.classList.add("msg", sender);
+    div.innerText = text;
+
+    chatbox.appendChild(div);
+    chatbox.scrollTop = chatbox.scrollHeight;
+}
+
+function showTyping() {
+    let chatbox = document.getElementById("chatbox");
+
+    typingDiv = document.createElement("div");
+    typingDiv.classList.add("msg", "bot");
+
+    typingDiv.innerHTML = `
+        <div class="typing">
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+        </div>
+    `;
+
+    chatbox.appendChild(typingDiv);
+    chatbox.scrollTop = chatbox.scrollHeight;
+}
+
+function removeTyping() {
+    if (typingDiv) {
+        typingDiv.remove();
+        typingDiv = null;
+    }
+}
+
+document.getElementById("userInput").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") sendMessage();
+});
+</script>
+
+</body>
+</html>
