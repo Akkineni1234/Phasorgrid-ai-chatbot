@@ -11,7 +11,7 @@ load_dotenv()
 app = Flask(__name__)
 CORS(app)
 
-client = OpenAI(api_key=os.getenv("k-proj-FBK8tCwtQZ1qL3GZvMfrRKHZCx0PjZns2o-QMvctJNXtO0gdP0Q7IS90qX6JF-Mj5__f8KNmyIT3BlbkFJ1IbvbEX7jEe2kuk4uOGgs9ZsKcPwcUtKi2NbOCTKWDmiw5NoESfnDrGUMVIqrg2VzbCJgQo40A"))
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 # 🔥 SYSTEM PROMPT (SMART + MULTI-LANGUAGE)
 SYSTEM_PROMPT = """
